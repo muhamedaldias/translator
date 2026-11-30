@@ -71,6 +71,33 @@ def _collect_sources(input_path: Path) -> List[Path]:
     return []
 
 
+def _markdown_chapter_sources(source: Path, output_dir: Optional[str]) -> List[Path]:
+    """Split a multi-heading Markdown file into one source file per chapter.
+
+    ``--prepare`` promises one brief per chapter. Heading boundaries come from
+    TextHandler, the same parser used for format conversion.
+    """
+    from src.book_formats import TextHandler
+
+    structure = TextHandler().parse(str(source))
+    chapter_ids = sorted({seg.chapter for seg in structure.segments})
+    if len(chapter_ids) <= 1:
+        return [source]
+
+    base = Path(output_dir) if output_dir else source.parent
+    sources_dir = base / "sources"
+    sources_dir.mkdir(parents=True, exist_ok=True)
+    result: List[Path] = []
+    for cid in chapter_ids:
+        text = "\n\n".join(
+            seg.text for seg in structure.segments if seg.chapter == cid
+        ) + "\n"
+        dest = sources_dir / f"chapter_{cid:03d}{source.suffix}"
+        dest.write_bytes(text.encode("utf-8"))
+        result.append(dest)
+    return result
+
+
 def _slug(path: Path) -> str:
     import re
     match = re.search(r"(\d+)", path.stem)
@@ -81,6 +108,12 @@ def _run_prepare(translator: BookTranslator, args: argparse.Namespace, parser) -
     if not args.input:
         parser.error("--input is required with --prepare")
     sources = _collect_sources(Path(args.input))
+    if (
+        len(sources) == 1
+        and Path(args.input).is_file()
+        and sources[0].suffix.lower() == ".md"
+    ):
+        sources = _markdown_chapter_sources(sources[0], args.output)
     if not sources:
         print(f"No source chapters found in: {args.input}")
         return 1

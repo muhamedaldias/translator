@@ -186,7 +186,6 @@ class BookTranslator:
 
         self.characters_path = self.project_root / "data" / "characters.json"
         self.places_path = self.project_root / "data" / "places.json"
-        self.manifest_path = self.project_root / "data" / "manifest.json"
         self.dynamic_glossary_path = self.project_root / "data" / "dynamic_glossary.json"
 
         if output_dir is None:
@@ -196,6 +195,11 @@ class BookTranslator:
             self.output_dir = out if out.is_absolute() else REPO_ROOT / out
         self.briefs_dir = self.output_dir / "briefs"
         self.chapters_dir = self.output_dir / "chapters"
+
+        # The manifest is run output, not a shared registry: keep it next to
+        # briefs/chapters so --output never leaks data/manifest.json into the repo.
+        self.manifest_path = self.output_dir / "manifest.json"
+        self._legacy_manifest_path = self.project_root / "data" / "manifest.json"
 
         self.characters: List[Dict[str, Any]] = []
         self.places: List[Dict[str, Any]] = []
@@ -229,11 +233,16 @@ class BookTranslator:
                 self.dynamic_glossary = json.load(f).get("terms", [])
 
     def _load_manifest(self) -> None:
-        """Load translation manifest."""
-        if self.manifest_path.exists():
-            with open(self.manifest_path, "r", encoding="utf-8") as f:
+        """Load the manifest, migrating an older repo-data manifest if present."""
+        path = self.manifest_path
+        if not path.exists() and self._legacy_manifest_path.exists():
+            path = self._legacy_manifest_path
+        if path.exists():
+            with open(path, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 self.manifest = [ChapterManifest(**m) for m in data]
+            if path != self.manifest_path:
+                self._save_manifest()  # migrate: future writes go under output dir
 
     def _save_registries(self) -> None:
         """Persist all registries, including the dynamic glossary."""
@@ -435,6 +444,15 @@ class BookTranslator:
                 _chapter_slug(Path(source_path).stem) if source_path else len(self.manifest) + 1
             )
 
+        # Checksum must match translate_chapter's resume lookup: that path
+        # hashes RAW FILE BYTES via _checksum(). Path.read_text() normalises
+        # CRLF to LF, so hashing decoded text breaks resume on Windows files.
+        checksum = (
+            self._checksum(source_path)
+            if source_path and Path(source_path).exists()
+            else hashlib.sha256((source_text or "").encode("utf-8")).hexdigest()
+        )
+
         brief = self._build_brief(source_text, domain_hint, previous_context)
 
         base = Path(output_dir) if output_dir else self.output_dir
@@ -446,7 +464,7 @@ class BookTranslator:
             "chapter_id": chapter_id,
             "source_path": str(source_path) if source_path else None,
             "source_text": source_text,
-            "checksum": hashlib.sha256(source_text.encode("utf-8")).hexdigest(),
+            "checksum": checksum,
             "domain_hint": domain_hint,
             "previous_context": previous_context,
             "brief": _json_safe(brief),

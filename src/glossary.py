@@ -17,10 +17,31 @@ import json
 import os
 import re
 import xml.etree.ElementTree as ET
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
 XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
+
+# Arabic proclitics attach without a space: و/ب/ف/ك (+ ال), لل, or a bare clitic.
+_AR_PROCLITIC = r"(?:[وبفك]?ال|لل|[وبفلك])?"
+
+
+@lru_cache(maxsize=1024)
+def compiled_term_pattern(term: str, *, arabic_clitics: bool = False) -> re.Pattern:
+    """Compile a Unicode-safe whole-token matcher for one glossary term."""
+    prefix = _AR_PROCLITIC if arabic_clitics else ""
+    return re.compile(
+        rf"(?<!\w){prefix}{re.escape(term)}(?!\w)",
+        re.IGNORECASE | re.UNICODE,
+    )
+
+
+def term_in_text(term: str, text: str, *, arabic_clitics: bool = False) -> bool:
+    """True when ``term`` occurs as a whole token in ``text``."""
+    return bool(
+        term and compiled_term_pattern(term, arabic_clitics=arabic_clitics).search(text or "")
+    )
 
 
 def _local_name(tag: str) -> str:
@@ -178,12 +199,11 @@ class Glossary:
         so adding two synonyms does not inflate downstream term checks.
         """
         relevant: List[Dict[str, str]] = []
-        lowered = (text or "").lower()
         seen: set[tuple[str, str]] = set()
 
         for term in self.terms:
             source = term.get("en", term.get("source", ""))
-            if not source or source.lower() not in lowered:
+            if not source or not term_in_text(source, text or ""):
                 continue
             term_domain = term.get("domain")
             if domain and term_domain and term_domain.lower() != domain.lower():
@@ -226,7 +246,7 @@ class Glossary:
 
         found = sum(
             1 for targets in required.values()
-            if any(target in translation for target in targets)
+            if any(term_in_text(t, translation, arabic_clitics=True) for t in targets)
         )
         return (found / len(required)) * 100
 

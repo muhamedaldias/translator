@@ -103,8 +103,8 @@ Use `--project DIR` or `--dest DIR` to install into `DIR/.agents` instead of the
 
 `scripts/install_skill.sh` is a five-line compatibility shim that delegates to `scripts/install.sh`; prefer the latter.
 
-> [!WARNING]
-> The installer copies only `src/pipeline.py` from `src/`. To use the other Python modules from an installed location, keep the full repository available on `PYTHONPATH`. No `AGENTS.md` file is installed by the generic host path.
+> [!NOTE]
+> The installer copies the complete `src/` runtime, so both `src.pipeline` and `scripts.translate_book` import cleanly from an installed root. No `AGENTS.md` file is installed by the generic host path, and developer-only tools such as `scripts/validate_pack.py` are not shipped.
 
 ## How a translation runs
 
@@ -301,8 +301,8 @@ Nothing in those PRs is claimed here as available on `main`. The next priorities
 
 - PDF is a read-only input format; PDF export is not implemented.
 - The bundled term base contains ten approved pairs; WordNet/Wiktionary/Roget material in `research/` is a bibliography, not bundled lexical data.
-- `scripts/install.sh` copies only part of `src/`; running the Python layer from an installed location requires the full repository on `PYTHONPATH`.
-- The deterministic post-edit normalizes diacritics inside protected spans, so a diacritized placeholder can fail validation. Fixing that is required before the gate can be called fully reliable.
+- The installed pack does not include developer-only tools such as `scripts/validate_pack.py`.
+- The manifest now lives under the run output directory; an older `<project-root>/data/manifest.json` is read and migrated on load.
 - Python's gate is single-pass; the three-round refinement belongs to the host agent.
 - Placeholder validation checks presence, not occurrence counts.
 - Register detection and several Arabic helpers are heuristic or placeholder-level.

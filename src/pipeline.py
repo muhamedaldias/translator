@@ -28,7 +28,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from src.arabic import ArabicProcessor
 from src.dictionary import DictionaryManager, DictionaryEntry
 from src.evaluation import TranslationEvaluator
-from src.glossary import Glossary
+from src.glossary import Glossary, compiled_term_pattern, term_in_text
 
 try:
     import yaml  # type: ignore
@@ -643,7 +643,7 @@ class TranslationPipeline:
             if source_term and targets:
                 required.setdefault(source_term.lower(), []).extend(targets)
         for source_term, targets in required.items():
-            if not any(target in translation for target in targets):
+            if not any(term_in_text(t, translation, arabic_clitics=True) for t in targets):
                 add(
                     "glossary_term_missing", "major",
                     f"Approved term for {source_term!r} is missing (expected one of {targets}).",
@@ -782,7 +782,7 @@ class TranslationPipeline:
             en = term.get("en", term.get("source", ""))
             ar = term.get("ar", term.get("target", ""))
             if en and ar:
-                draft = draft.replace(en, ar)
+                draft = compiled_term_pattern(en).sub(ar, draft)
         if analysis is not None:
             draft = f"[{analysis.register} term inventory] {draft}"
         return draft
@@ -797,10 +797,21 @@ class TranslationPipeline:
             return result
 
         working = result.revised_translation
+
+        def prose_only(text: str, fn) -> str:
+            """Apply a transform only outside protected spans, splicing verbatim spans back."""
+            out, pos = [], 0
+            for match in self.arabic.PROTECTED_SPAN_RE.finditer(text):
+                out.append(fn(text[pos:match.start()]))
+                out.append(match.group(0))
+                pos = match.end()
+            out.append(fn(text[pos:]))
+            return "".join(out)
+
         corrections: List[Dict[str, Any]] = []
 
         if self.arabic.orthography_normalization:
-            normalized = self.arabic.normalize_orthography(working)
+            normalized = prose_only(working, self.arabic.normalize_orthography)
             if normalized != working:
                 corrections.append({
                     "position": 0, "original": working[:40],
@@ -809,7 +820,7 @@ class TranslationPipeline:
                 working = normalized  # keep the normalization for later steps
 
         if self.arabic.diacritics_policy in ("remove", "optional"):
-            stripped = self.arabic.remove_diacritics(working)
+            stripped = prose_only(working, self.arabic.remove_diacritics)
             if stripped != working:
                 corrections.append({
                     "position": 0, "original": working[:40],

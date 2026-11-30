@@ -176,7 +176,11 @@ for DATA_SRC in "$REPO_ROOT"/data/*.json "$REPO_ROOT"/data/*.tbx; do
   [ -f "$DATA_SRC" ] || continue
   install_file "$DATA_SRC" "$TARGET/data/$(basename "$DATA_SRC")"
 done
-install_file "$REPO_ROOT/src/pipeline.py" "$TARGET/src/pipeline.py"
+printf 'src runtime modules:\n'
+for SRC_SRC in "$REPO_ROOT"/src/*.py; do
+  [ -f "$SRC_SRC" ] || continue
+  install_file "$SRC_SRC" "$TARGET/src/$(basename "$SRC_SRC")"
+done
 install_file "$REPO_ROOT/scripts/translate_book.py" "$TARGET/scripts/translate_book.py"
 install_file "$REPO_ROOT/requirements.txt" "$TARGET/requirements.txt"
 

@@ -125,7 +125,7 @@ class TextHandler(BookFormatHandler):
         paragraphs = re.split(r"\n\s*\n", text)
 
         segment_id = 0
-        chapter = 1
+        chapter = 0  # first heading increments to chapter 1
 
         for raw in paragraphs:
             # Detect indentation BEFORE stripping — a stripped string can
@@ -151,7 +151,7 @@ class TextHandler(BookFormatHandler):
                 id=f"seg_{segment_id}",
                 text=segment_text,
                 segment_type=segment_type,
-                chapter=chapter,
+                chapter=max(chapter, 1),  # preamble before first heading is chapter 1
                 position=segment_id,
             )
             structure.segments.append(segment)
@@ -315,7 +315,7 @@ class DOCXHandler(BookFormatHandler):
         )
 
         segment_id = 0
-        chapter = 1
+        chapter = 0  # first Heading style paragraph increments to chapter 1
 
         for para in doc.paragraphs:
             text = para.text.strip()
@@ -334,7 +334,7 @@ class DOCXHandler(BookFormatHandler):
                     id=f"seg_{segment_id}",
                     text=text,
                     segment_type=segment_type,
-                    chapter=chapter,
+                    chapter=max(chapter, 1),
                     position=segment_id,
                     metadata={"style": style_name},
                 )
