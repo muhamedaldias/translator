@@ -14,7 +14,7 @@ The goal is professional English ↔ Arabic translation available inside any cod
 
 ## Decision
 
-Translation is performed entirely by the host agent. No API key, provider SDK call or network request exists in the default translation path: `src/llm_client.py` is deprecated and is never called from that path. Python is a deterministic support layer only — it prepares a context-rich brief, protects placeholders, handles the term base, validates host-produced output, converts formats and computes scores. The seven sequential agents carry the quality method, and an explicit MQM gate (score ≥ 85, at most 3 revision rounds) decides acceptance. When no host translation is supplied, the tool reports that explicitly instead of inventing target text.
+Translation is performed entirely by the host agent. No API key, provider SDK call or network request exists in the default translation path; legacy provider code was removed in a later cleanup. Python is a deterministic support layer only — it prepares a context-rich brief, protects placeholders, handles the term base, validates host-produced output, converts formats and computes scores. The seven sequential agents carry the quality method, and an explicit MQM gate (score ≥ 85, at most 3 revision rounds) decides acceptance. When no host translation is supplied, the tool reports that explicitly instead of inventing target text.
 
 ## Consequences
 

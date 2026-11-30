@@ -77,9 +77,9 @@ dictionaries:
   oxford_app_key: null
 
 # DEPRECATED / DISABLED — do not enable this section.
-# The host coding agent performs every translation stage; src/llm_client.py is
-# deprecated and is never called on the default path. These keys are retained
-# only so older configurations keep loading. No API key is needed or requested.
+# The host coding agent performs every translation stage. Legacy provider code
+# has been removed. The keys below are retained only so older configurations
+# keep loading. No API key is needed or requested.
 llm:
   enabled: false
   provider: null
