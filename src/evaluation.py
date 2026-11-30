@@ -18,6 +18,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from src.glossary import term_in_text
+
 try:
     import nltk  # type: ignore
     from nltk.translate.bleu_score import sentence_bleu, SmoothingFunction
@@ -230,7 +232,7 @@ class TranslationEvaluator:
 
         found = sum(
             1 for targets in required.values()
-            if any(t in translation for t in targets)
+            if any(term_in_text(t, translation, arabic_clitics=True) for t in targets)
         )
         return (found / len(required)) * 100
 

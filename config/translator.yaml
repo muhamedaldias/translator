@@ -93,5 +93,5 @@ book:
   consistency_tracking: true
   character_registry: "data/characters.json"
   places_registry: "data/places.json"
-  manifest: "data/manifest.json"
+  manifest: "manifest.json"  # filename resolved under book.output_dir
   output_dir: "outputs"
