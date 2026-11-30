@@ -13,7 +13,7 @@ no provider account and no network dependency** for translation itself.
    Codex/OpenCode (`.agents/`), Hermes (`~/.hermes/skills/`), and a generic `AGENTS.md`
    path. An installer detects the host and installs the right layout.
 2. **Intelligence source:** the host coding agent's own model performs every translation
-   stage. `src/llm_client.py` is deprecated and never called from the default path.
+   stage. Legacy provider code has been removed; the default path never calls a model.
    Python is a deterministic support layer only: TBX/glossary handling, term-base
    checks, placeholder protection, format conversion, scoring, validation.
 3. **Quality:** adaptive context analysis (genre, audience, register, domain, document

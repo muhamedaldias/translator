@@ -20,7 +20,7 @@ When asked to translate English ↔ Arabic:
 5. **Apply the MQM gate** — Reviewer then Judge; a score below 85 returns the text for revision, capped at three rounds.
 6. **Validate and deliver** — check the host output against the brief, then write the master Markdown and export EPUB/DOCX or optional PDF if requested.
 7. **If no translation is produced, say so explicitly.** Never invent target text.
-8. **Do not ask for, set or generate an API key or provider credential.** There is nothing to configure for translation. `src/llm_client.py` is deprecated and must not be called from the default path.
+8. **Translation stays with the host agent.** There is nothing to configure; legacy provider code has been removed from this repository.
 
 ## Arabic rules
 
