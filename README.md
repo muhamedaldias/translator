@@ -4,12 +4,12 @@ A professional, portable skill pack that adds a high-quality English ↔ Arabic 
 
 ## Why it is different
 
-- **Host agent translates.** Claude Code, Codex, OpenCode, Hermes or a generic agent supplies the model; the pack supplies the method.
-- **No API key anywhere.** Nothing to provision, nothing to export, no secret to rotate and no per-call provider bill from this repository.
+- **The host agent translates.** Claude Code, Codex, OpenCode, Hermes or a generic agent supplies the model; the pack supplies the method.
+- **No API key on the default path.** Translation is performed by the host agent; the deprecated provider client in `src/llm_client.py` is never called and needs no credential.
 - **Python is deterministic support only.** It builds a context-rich brief, protects placeholders, checks the term base, validates host output, converts formats and scores results. It never invents a translation.
 - **Seven role-specialized agents** run in sequence, with approved terminology injected at every stage.
 - **An explicit MQM gate** accepts or returns a translation (score ≥ 85, at most 3 revision rounds).
-- **Professional deliverables:** a formatted Markdown master with EPUB and DOCX export and optional PDF.
+- **Markdown master with optional EPUB/DOCX export.** PDF export is not implemented; PDF is a read-only input format.
 
 ## Install
 
@@ -47,7 +47,7 @@ Every stage receives the same brief and the same approved term base. The workflo
 2. **Draft and refine** — the host agent executes the seven agents in sequence using the brief and the bundled prompts.
 3. **Gate** — the Reviewer and Judge apply the MQM rubric. A score below 85 returns the text for revision, up to three rounds.
 4. **Validate** — the deterministic layer checks placeholders, terminology and structure; a missing placeholder is a named failure, never a silent pass.
-5. **Deliver** — the approved text becomes the master Markdown, then an EPUB/DOCX edition and optional PDF.
+5. **Deliver** — the approved text becomes the master Markdown; an EPUB or DOCX edition is optional when its extra dependencies are installed. PDF export is not available.
 
 ## Quality and Arabic handling
 
@@ -82,6 +82,13 @@ python scripts/validate_pack.py
 
 CI runs the test suite, pack validation and a key-free smoke test on every push and pull request. `main` is protected: changes require a pull request and passing status checks, force pushes and deletions are blocked, and there is no admin bypass. Direct pushes to `main` are not part of the workflow.
 
+## Known limitations
+
+- PDF is a read-only input format; PDF export is not implemented.
+- The bundled term base contains ten approved pairs. The WordNet, Wiktionary and Roget material in `research/` is a bibliography, not bundled lexical data.
+- `scripts/install.sh` copies only part of `src/`; running the Python layer from an installed location requires the full repository on `PYTHONPATH`.
+- The deterministic post-edit normalizes diacritics inside protected spans, so a host translation containing a diacritized placeholder can fail validation. Fixing that is required before the gate can be called fully reliable.
+
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).
